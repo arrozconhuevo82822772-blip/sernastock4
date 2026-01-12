@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Stock Serna - Gestión Completa</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📦</text></svg>">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="logo">
+                <i class="fas fa-warehouse"></i>
+                <div>
+                    <h1>StockPro System</h1>
+                    <p>Gestión de Inventario en la Nube</p>
+                </div>
+            </div>
+            <div class="user-info">
+                <div class="user">
+                    <i class="fas fa-user"></i>
+                    <span id="userEmail">Sistema Serna</span>
+                </div>
+                <button id="logoutBtn" class="btn btn-sm btn-danger">
+                    <i class="fas fa-sign-out-alt"></i> Salir
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Login Section (oculto) -->
+    <section id="loginSection" class="login-section" style="display: none;">
+        <div class="login-container">
+            <div class="login-card">
+                <div class="login-header">
+                    <i class="fas fa-lock"></i>
+                    <h2>Acceso al Sistema</h2>
+                    <p>Sistema Serna Stock Management</p>
+                </div>
+                <button class="btn btn-primary btn-block" onclick="document.getElementById('loginSection').style.display='none'; document.getElementById('appSection').style.display='block';">
+                    <i class="fas fa-sign-in-alt"></i> Ingresar al Sistema
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main App -->
+    <div id="appSection" class="app-section" style="display: block;">
+        <div class="container main-container">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <nav class="nav-menu">
+                    <button class="nav-item active" data-section="dashboard">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    <button class="nav-item" data-section="products">
+                        <i class="fas fa-boxes"></i>
+                        <span>Productos</span>
+                    </button>
+                    <button class="nav-item" data-section="suppliers">
+                        <i class="fas fa-truck"></i>
+                        <span>Proveedores</span>
+                    </button>
+                    <button class="nav-item" data-section="clients">
+                        <i class="fas fa-users"></i>
+                        <span>Clientes</span>
+                    </button>
+                    <button class="nav-item" data-section="invoices">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                        <span>Facturación</span>
+                    </button>
+                    <button class="nav-item" data-section="history">
+                        <i class="fas fa-history"></i>
+                        <span>Historial</span>
+                    </button>
+                    <button class="nav-item" data-section="reports">
+                        <i class="fas fa-chart-bar"></i>
+                        <span>Reportes</span>
+                    </button>
+                    <button class="nav-item" data-section="settings">
+                        <i class="fas fa-cog"></i>
+                        <span>Configuración</span>
+                    </button>
+                </nav>
+
+                <div class="quick-actions">
+                    <h3>Acciones Rápidas</h3>
+                    <button class="btn btn-primary btn-block" id="quickAddProduct">
+                        <i class="fas fa-plus"></i> Nuevo Producto
+                    </button>
+                    <button class="btn btn-success btn-block" id="quickNewInvoice">
+                        <i class="fas fa-file-invoice"></i> Nueva Factura
+                    </button>
+                    <button class="btn btn-warning btn-block" onclick="exportProductsToExcel()">
+                        <i class="fas fa-file-excel"></i> Exportar Excel
+                    </button>
+                </div>
+
+                <div class="system-status">
+                    <h3>Estado del Sistema</h3>
+                    <div class="status-item">
+                        <i class="fas fa-cloud" id="cloudIcon"></i>
+                        <span id="cloudStatus">Conectando...</span>
+                    </div>
+                    <div class="status-item">
+                        <i class="fas fa-percentage"></i>
+                        <span>IVA: <span id="ivaPercentage">16%</span></span>
+                    </div>
+                    <div class="status-item">
+                        <i class="fas fa-database"></i>
+                        <span id="dataStatus">Base de datos</span>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="content">
+                <!-- Dashboard -->
+                <section id="dashboard" class="content-section active">
+                    <div class="section-header">
+                        <h2><i class="fas fa-tachometer-alt"></i> Dashboard</h2>
+                        <div class="header-actions">
+                            <button class="btn btn-excel" onclick="exportAllDataToExcel()">
+                                <i class="fas fa-file-excel"></i> Exportar Todo
+                            </button>
+                            <button class="btn btn-info" id="refreshDashboard">
+                                <i class="fas fa-sync-alt"></i> Actualizar
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-box"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3>Productos</h3>
+                                <div class="stat-value" id="totalProducts">0</div>
+                                <div class="stat-change">Total registrados</div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-shopping-cart"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3>Ventas Hoy</h3>
+                                <div class="stat-value" id="salesToday">$0</div>
+                                <div class="stat-change">Total facturado</div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3>Stock Bajo</h3>
+                                <div class="stat-value" id="lowStockCount">0</div>
+                                <div class="stat-change">Necesitan reposición</div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-dollar-sign"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3>Valor Inventario</h3>
+                                <div class="stat-value" id="inventoryValue">$0</div>
+                                <div class="stat-change">Valor total</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="charts-container">
+                        <div class="chart-card">
+                            <h3><i class="fas fa-chart-pie"></i> Resumen General</h3>
+                            <div class="chart-wrapper">
+                                <div style="padding: 20px; text-align: center; color: #666;">
+                                    <i class="fas fa-chart-bar" style="font-size: 3rem; opacity: 0.3; margin-bottom: 1rem;"></i>
+                                    <p>Gráficos disponibles en versión premium</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="chart-card">
+                            <h3><i class="fas fa-chart-line"></i> Actividad Reciente</h3>
+                            <div class="chart-wrapper">
+                                <div style="padding: 20px; text-align: center; color: #666;">
+                                    <i class="fas fa-chart-line" style="font-size: 3rem; opacity: 0.3; margin-bottom: 1rem;"></i>
+                                    <p>Gráficos disponibles en versión premium</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="recent-activity">
+                        <h3><i class="fas fa-clock"></i> Actividad Reciente</h3>
+                        <div class="activity-list" id="recentActivity">
+                            <div class="activity-item">
+                                <div class="activity-icon">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <div class="activity-info">
+                                    <h4>Sistema Iniciado</h4>
+                                    <p>Sistema Serna Stock cargado correctamente</p>
+                                    <small>Hace unos momentos</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Productos -->
+                <section id="products" class="content-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-boxes"></i> Gestión de Productos</h2>
+                        <div class="header-actions">
+                            <button class="btn btn-excel" id="exportProducts">
+                                <i class="fas fa-file-excel"></i> Exportar Excel
+                            </button>
+                            <button class="btn btn-success" onclick="window.print()">
+                                <i class="fas fa-print"></i> Imprimir
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-card">
+                        <h3><i class="fas fa-edit"></i> Formulario de Producto</h3>
+                        <form id="productForm">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="productCode"><i class="fas fa-barcode"></i> Código *</label>
+                                    <input type="text" id="productCode" class="form-control" required placeholder="Ej: PROD-001">
+                                </div>
+                                <div class="form-group">
+                                    <label for="productName"><i class="fas fa-tag"></i> Nombre *</label>
+                                    <input type="text" id="productName" class="form-control" required placeholder="Nombre del producto">
+                                </div>
+                                <div class="form-group">
+                                    <label for="productCategory"><i class="fas fa-list"></i> Categoría</label>
+                                    <select id="productCategory" class="form-control">
+                                        <!-- Se llena dinámicamente -->
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="productPrice"><i class="fas fa-dollar-sign"></i> Precio *</label>
+                                    <input type="number" id="productPrice" class="form-control" step="0.01" min="0" required placeholder="0.00">
+                                </div>
+                                <div class="form-group">
+                                    <label for="productStock"><i class="fas fa-boxes"></i> Stock *</label>
+                                    <input type="number" id="productStock" class="form-control" min="0" required placeholder="0">
+                                </div>
+                                <div class="form-group">
+                                    <label for="productMinStock"><i class="fas fa-exclamation-triangle"></i> Stock Mínimo</label>
+                                    <input type="number" id="productMinStock" class="form-control" min="0" value="5">
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="productDescription"><i class="fas fa-align-left"></i> Descripción</label>
+                                <textarea id="productDescription" class="form-control" rows="3" placeholder="Descripción detallada del producto"></textarea>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> Guardar Producto
+                                </button>
+                                <button type="button" class="btn btn-secondary" id="clearProductForm">
+                                    <i class="fas fa-eraser"></i> Limpiar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="table-card">
+                        <h3><i class="fas fa-list"></i> Lista de Productos</h3>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Código</th>
+                                        <th>Nombre</th>
+                                        <th>Categoría</th>
+                                        <th>Precio</th>
+                                        <th>Stock</th>
+                                        <th>Estado</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="productsTable">
+                                    <tr>
+                                        <td colspan="7" class="text-center">
+                                            <i class="fas fa-spinner fa-spin"></i> Cargando productos...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Proveedores -->
+                <section id="suppliers" class="content-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-truck"></i> Gestión de Proveedores</h2>
+                        <div class="header-actions">
+                            <button class="btn btn-success" onclick="document.getElementById('supplierForm').reset()">
+                                <i class="fas fa-plus"></i> Nuevo Proveedor
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-card">
+                        <h3><i class="fas fa-edit"></i> Formulario de Proveedor</h3>
+                        <form id="supplierForm">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="supplierCode"><i class="fas fa-barcode"></i> Código</label>
+                                    <input type="text" id="supplierCode" class="form-control" placeholder="Auto-generado">
+                                </div>
+                                <div class="form-group">
+                                    <label for="supplierName"><i class="fas fa-building"></i> Nombre *</label>
+                                    <input type="text" id="supplierName" class="form-control" required placeholder="Nombre de la empresa">
+                                </div>
+                                <div class="form-group">
+                                    <label for="supplierContact"><i class="fas fa-user"></i> Contacto</label>
+                                    <input type="text" id="supplierContact" class="form-control" placeholder="Persona de contacto">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="supplierEmail"><i class="fas fa-envelope"></i> Email</label>
+                                    <input type="email" id="supplierEmail" class="form-control" placeholder="proveedor@ejemplo.com">
+                                </div>
+                                <div class="form-group">
+                                    <label for="supplierPhone"><i class="fas fa-phone"></i> Teléfono</label>
+                                    <input type="tel" id="supplierPhone" class="form-control" placeholder="555-1234">
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="supplierNotes"><i class="fas fa-sticky-note"></i> Notas</label>
+                                <textarea id="supplierNotes" class="form-control" rows="2" placeholder="Notas adicionales"></textarea>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> Guardar Proveedor
+                                </button>
+                                <button type="button" class="btn btn-secondary" onclick="document.getElementById('supplierForm').reset()">
+                                    <i class="fas fa-eraser"></i> Limpiar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="table-card">
+                        <h3><i class="fas fa-list"></i> Lista de Proveedores</h3>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Código</th>
+                                        <th>Nombre</th>
+                                        <th>Email</th>
+                                        <th>Teléfono</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="suppliersTable">
+                                    <tr>
+                                        <td colspan="5" class="text-center">
+                                            <i class="fas fa-spinner fa-spin"></i> Cargando proveedores...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Clientes -->
+                <section id="clients" class="content-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-users"></i> Gestión de Clientes</h2>
+                        <div class="header-actions">
+                            <button class="btn btn-success" onclick="document.getElementById('clientForm').reset()">
+                                <i class="fas fa-plus"></i> Nuevo Cliente
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-card">
+                        <h3><i class="fas fa-edit"></i> Formulario de Cliente</h3>
+                        <form id="clientForm">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="clientCode"><i class="fas fa-barcode"></i> Código</label>
+                                    <input type="text" id="clientCode" class="form-control" placeholder="Auto-generado">
+                                </div>
+                                <div class="form-group">
+                                    <label for="clientName"><i class="fas fa-user"></i> Nombre *</label>
+                                    <input type="text" id="clientName" class="form-control" required placeholder="Nombre completo">
+                                </div>
+                                <div class="form-group">
+                                    <label for="clientEmail"><i class="fas fa-envelope"></i> Email</label>
+                                    <input type="email" id="clientEmail" class="form-control" placeholder="cliente@ejemplo.com">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="clientPhone"><i class="fas fa-phone"></i> Teléfono</label>
+                                    <input type="tel" id="clientPhone" class="form-control" placeholder="555-5678">
+                                </div>
+                                <div class="form-group">
+                                    <label for="clientAddress"><i class="fas fa-map-marker-alt"></i> Dirección</label>
+                                    <input type="text" id="clientAddress" class="form-control" placeholder="Dirección completa">
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="clientNotes"><i class="fas fa-sticky-note"></i> Notas</label>
+                                <textarea id="clientNotes" class="form-control" rows="2" placeholder="Notas adicionales"></textarea>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> Guardar Cliente
+                                </button>
+                                <button type="button" class="btn btn-secondary" onclick="document.getElementById('clientForm').reset()">
+                                    <i class="fas fa-eraser"></i> Limpiar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="table-card">
+                        <h3><i class="fas fa-list"></i> Lista de Clientes</h3>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Código</th>
+                                        <th>Nombre</th>
+                                        <th>Email</th>
+                                        <th>Teléfono</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="clientsTable">
+                                    <tr>
+                                        <td colspan="5" class="text-center">
+                                            <i class="fas fa-spinner fa-spin"></i> Cargando clientes...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Facturación -->
+                <section id="invoices" class="content-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-file-invoice-dollar"></i> Sistema de Facturación</h2>
+                        <div class="header-actions">
+                            <button class="btn btn-success" onclick="clearInvoice()">
+                                <i class="fas fa-plus"></i> Nueva Factura
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-card">
+                        <h3><i class="fas fa-shopping-cart"></i> Crear Factura</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="invoiceClient"><i class="fas fa-user"></i> Cliente</label>
+                                <select id="invoiceClient" class="form-control">
+                                    <option value="">Cargando clientes...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="invoiceProduct"><i class="fas fa-box"></i> Producto *</label>
+                                <select id="invoiceProduct" class="form-control" required>
+                                    <option value="">Cargando productos...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="invoiceQuantity"><i class="fas fa-calculator"></i> Cantidad *</label>
+                                <input type="number" id="invoiceQuantity" class="form-control" min="1" value="1" required>
+                            </div>
+                            <div class="form-group">
+                                <label>&nbsp;</label>
+                                <button type="button" class="btn btn-primary" id="addToInvoiceBtn">
+                                    <i class="fas fa-cart-plus"></i> Agregar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="invoice-card">
+                        <div class="invoice-header">
+                            <div>
+                                <h3>FACTURA DE VENTA</h3>
+                                <p><strong>Nº:</strong> <span id="invoiceNumber">FAC-001</span></p>
+                                <p><strong>Fecha:</strong> <span id="invoiceDate"></span></p>
+                                <p><strong>IVA:</strong> <span id="currentIvaPercentage">16%</span></p>
+                            </div>
+                            <div class="invoice-client">
+                                <p><strong>Cliente:</strong> <span id="invoiceClientName">No seleccionado</span></p>
+                                <p><strong>Subtotal:</strong> $<span id="invoiceSubtotal">0.00</span></p>
+                            </div>
+                        </div>
+
+                        <div class="invoice-items">
+                            <div class="table-responsive">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Producto</th>
+                                            <th>Cantidad</th>
+                                            <th>Precio Unitario</th>
+                                            <th>Subtotal</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="invoiceItems">
+                                        <tr>
+                                            <td colspan="5" class="text-center">No hay productos en la factura</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="invoice-totals">
+                            <div class="total-row">
+                                <span>Subtotal:</span>
+                                <span>$<span id="invoiceSubtotal">0.00</span></span>
+                            </div>
+                            <div class="total-row">
+                                <span>IVA (<span id="currentIvaPercentage">16%</span>):</span>
+                                <span>$<span id="invoiceIVA">0.00</span></span>
+                            </div>
+                            <div class="total-row total">
+                                <span>TOTAL:</span>
+                                <span>$<span id="invoiceTotal">0.00</span></span>
+                            </div>
+                        </div>
+
+                        <div class="invoice-actions">
+                            <button class="btn btn-primary" id="generateInvoiceBtn">
+                                <i class="fas fa-file-invoice"></i> Guardar Factura
+                            </button>
+                            <button class="btn btn-danger" id="clearInvoiceBtn">
+                                <i class="fas fa-trash"></i> Cancelar
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Historial -->
+                <section id="history" class="content-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-history"></i> Historial de Facturas</h2>
+                        <div class="header-actions">
+                            <button class="btn btn-excel" id="exportHistory">
+                                <i class="fas fa-file-excel"></i> Exportar Excel
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-card">
+                        <h3><i class="fas fa-list"></i> Facturas Registradas</h3>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Nº Factura</th>
+                                        <th>Fecha</th>
+                                        <th>Cliente</th>
+                                        <th>Productos</th>
+                                        <th>Total</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="historyTable">
+                                    <tr>
+                                        <td colspan="6" class="text-center">
+                                            <i class="fas fa-spinner fa-spin"></i> Cargando historial...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Reportes -->
+                <section id="reports" class="content-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-chart-bar"></i> Reportes y Análisis</h2>
+                        <div class="header-actions">
+                            <button class="btn btn-excel" id="exportAllData">
+                                <i class="fas fa-file-excel"></i> Exportar Todo
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="reports-grid">
+                        <div class="report-card">
+                            <h3><i class="fas fa-file-excel"></i> Exportar Datos</h3>
+                            <div class="export-options">
+                                <button class="btn btn-excel btn-block" id="exportProductsExcel">
+                                    <i class="fas fa-box"></i> Productos
+                                </button>
+                                <button class="btn btn-excel btn-block" id="exportInvoicesExcel">
+                                    <i class="fas fa-file-invoice"></i> Facturas
+                                </button>
+                                <button class="btn btn-excel btn-block" onclick="exportAllDataToExcel()">
+                                    <i class="fas fa-download"></i> Exportar Todo
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="report-card">
+                            <h3><i class="fas fa-chart-pie"></i> Estadísticas</h3>
+                            <div class="report-stats">
+                                <div class="report-stat">
+                                    <span class="stat-label">Productos Totales</span>
+                                    <span class="stat-value" id="reportTotalProducts">0</span>
+                                </div>
+                                <div class="report-stat">
+                                    <span class="stat-label">Facturas Totales</span>
+                                    <span class="stat-value" id="reportTotalInvoices">0</span>
+                                </div>
+                                <div class="report-stat">
+                                    <span class="stat-label">Ventas Totales</span>
+                                    <span class="stat-value" id="reportTotalSales">$0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Configuración -->
+                <section id="settings" class="content-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-cog"></i> Configuración del Sistema</h2>
+                    </div>
+
+                    <div class="settings-card">
+                        <h3><i class="fas fa-tags"></i> Gestión de Categorías</h3>
+                        <div class="form-row">
+                            <div class="form-group" style="flex: 1;">
+                                <label for="newCategory"><i class="fas fa-plus"></i> Nueva Categoría</label>
+                                <input type="text" id="newCategory" class="form-control" placeholder="Nombre de la categoría">
+                            </div>
+                            <div class="form-group">
+                                <label>&nbsp;</label>
+                                <button class="btn btn-primary" id="addCategoryBtn">
+                                    <i class="fas fa-plus"></i> Agregar
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="categories-list" style="margin-top: 20px;">
+                            <h4><i class="fas fa-list"></i> Categorías Actuales</h4>
+                            <div id="currentCategories" style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;">
+                                <!-- Se llena dinámicamente -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-card">
+                        <h3><i class="fas fa-percentage"></i> Configuración de IVA</h3>
+                        <div class="form-row">
+                            <div class="form-group" style="flex: 1;">
+                                <label for="ivaPercentageInput"><i class="fas fa-percent"></i> Porcentaje de IVA</label>
+                                <input type="number" id="ivaPercentageInput" class="form-control" min="0" max="100" step="0.1" placeholder="16">
+                            </div>
+                            <div class="form-group">
+                                <label>&nbsp;</label>
+                                <button class="btn btn-primary" id="saveIvaPercentage">
+                                    <i class="fas fa-save"></i> Guardar IVA
+                                </button>
+                            </div>
+                        </div>
+                        <p style="color: #666; font-size: 0.9rem; margin-top: 10px;">
+                            <i class="fas fa-info-circle"></i> El IVA se aplica automáticamente a todas las facturas.
+                        </p>
+                    </div>
+
+                    <div class="settings-card">
+                        <h3><i class="fas fa-database"></i> Gestión de Datos</h3>
+                        <div class="data-management">
+                            <button class="btn btn-primary" onclick="exportAllDataToExcel()">
+                                <i class="fas fa-save"></i> Crear Respaldo
+                            </button>
+                            <button class="btn btn-danger" onclick="if(confirm('¿Estás seguro de limpiar todos los datos locales?')) { localStorage.clear(); location.reload(); }">
+                                <i class="fas fa-trash"></i> Limpiar Datos
+                            </button>
+                        </div>
+                        <div class="warning-box">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <p><strong>Advertencia:</strong> Limpiar datos eliminará toda la información local del navegador.</p>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Loading Screen -->
+    <div id="loadingScreen" style="
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #2c3e50, #3498db);
+        color: white;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+        transition: opacity 0.5s ease;
+    ">
+        <div class="spinner" style="
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(255,255,255,0.3);
+            border-top: 5px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        "></div>
+        <h2 style="margin-bottom: 10px;">Sistema Serna Stock</h2>
+        <p id="loadingText" style="opacity: 0.8;">Inicializando aplicación...</p>
+        
+        <style>
+            @keyframes spin {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+            }
+        </style>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="firebase-config.js"></script>
+    <script src="app.js"></script>
+    
+    <script>
+        // Ocultar loading screen cuando todo cargue
+        window.addEventListener('load', function() {
+            setTimeout(() => {
+                const loading = document.getElementById('loadingScreen');
+                if (loading) {
+                    loading.style.opacity = '0';
+                    setTimeout(() => {
+                        loading.style.display = 'none';
+                    }, 500);
+                }
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
